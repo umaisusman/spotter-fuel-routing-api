@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimal Fuel Stops — Spotter Backend Assessment</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;color:#111}
+  header{padding:14px 20px;background:#0b3d2e;color:#fff}
+  header h1{margin:0;font-size:20px} header p{margin:4px 0 0;opacity:.85;font-size:13px}
+  form{display:flex;gap:8px;flex-wrap:wrap;padding:14px 20px;background:#f3f4f6}
+  input{padding:9px 11px;border:1px solid #ccc;border-radius:6px;font-size:15px}
+  button{padding:9px 18px;border:0;border-radius:6px;background:#0b3d2e;color:#fff;font-size:15px;cursor:pointer}
+  button:disabled{opacity:.5}
+  #map{height:55vh}
+  #out{padding:14px 20px} table{border-collapse:collapse;width:100%}
+  th,td{border-bottom:1px solid #e5e7eb;padding:7px 9px;text-align:left;font-size:14px}
+  .err{color:#b91c1c} .muted{color:#555;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Optimal Fuel Stops</h1>
+  <p>500-mile range &middot; 10 mpg &middot; minimum-cost fuel plan along the driving route</p>
+</header>
+<form id="f">
+  <input id="start" value="Dallas, TX" aria-label="Start" required>
+  <input id="finish" value="Denver, CO" aria-label="Finish" required>
+  <button id="go" type="submit">Plan route</button>
+</form>
+<div id="map"></div>
+<div id="out"><p class="muted">Enter a start and finish in the USA, then plan the route.</p></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map').setView([39.5, -98.35], 4);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {attribution: '&copy; OpenStreetMap contributors'}).addTo(map);
+let layer = null;
+const esc = s => String(s).replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('go'), out = document.getElementById('out');
+  btn.disabled = true; out.innerHTML = '<p>Routing &hellip;</p>';
+  try {
+    const r = await fetch('/api/route/', {method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({start: start.value, finish: finish.value})});
+    const d = await r.json();
+    if (!r.ok) throw new Error((d.error && d.error.message) || r.status);
+    if (layer) layer.remove();
+    layer = L.layerGroup().addTo(map);
+    const line = L.geoJSON(d.route, {style: {color: '#0b3d2e', weight: 4}}).addTo(layer);
+    L.marker([d.start.lat, d.start.lon]).addTo(layer).bindPopup('Start: ' + esc(d.start.display_name));
+    L.marker([d.finish.lat, d.finish.lon]).addTo(layer).bindPopup('Finish: ' + esc(d.finish.display_name));
+    d.fuel_stops.forEach(s => L.circleMarker([s.lat, s.lon],
+      {radius: 8, color: '#b45309', fillColor: '#f59e0b', fillOpacity: .9}).addTo(layer)
+      .bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.city)}, ${esc(s.state)}<br>` +
+        `$${s.price_per_gallon}/gal &middot; buy ${s.gallons_purchased} gal = $${s.cost}`));
+    map.fitBounds(line.getBounds(), {padding: [30, 30]});
+    const rows = d.fuel_stops.map(s => `<tr><td>${s.mile_marker}</td><td>${esc(s.name)}</td>` +
+      `<td>${esc(s.city)}, ${esc(s.state)}</td><td>$${s.price_per_gallon}</td>` +
+      `<td>${s.gallons_purchased}</td><td>$${s.cost}</td></tr>`).join('');
+    out.innerHTML = `<h2>${esc(d.start.query)} &rarr; ${esc(d.finish.query)}</h2>` +
+      `<p><b>${d.distance_miles} miles</b> &middot; ${d.duration_hours} h driving &middot; ` +
+      `<b>total fuel cost $${d.total_fuel_cost}</b> (${d.total_gallons_purchased} gal bought en route, ` +
+      `starting on a full tank) &middot; ${d.candidate_stations_considered} stations considered</p>` +
+      (rows ? `<table><tr><th>Mile</th><th>Station</th><th>City</th><th>Price/gal</th>` +
+        `<th>Gallons</th><th>Cost</th></tr>${rows}</table>`
+        : '<p>No fuel stop needed on a full tank.</p>') +
+      `<p class="muted">${esc(d.assumptions.station_coordinates)}</p>`;
+  } catch (err) {
+    out.innerHTML = '<p class="err">' + esc(err.message) + '</p>';
+  } finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+{
+    "info": {
+        "description": "Optimal fuel stops API. Set {{base_url}} to http://127.0.0.1:8000 locally or the deployed URL.",
+        "name": "Spotter Fuel Route API",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "Health check",
+            "request": {
+                "method": "GET",
+                "url": {
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "api",
+                        "health",
+                        ""
+                    ],
+                    "raw": "{{base_url}}/api/health/"
+                }
+            }
+        },
+        {
+            "name": "Route Dallas to Denver",
+            "request": {
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"start\": \"Dallas, TX\",\n  \"finish\": \"Denver, CO\"\n}"
+                },
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "method": "POST",
+                "url": {
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "api",
+                        "route",
+                        ""
+                    ],
+                    "raw": "{{base_url}}/api/route/"
+                }
+            }
+        },
+        {
+            "name": "Route Los Angeles to New York",
+            "request": {
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"start\": \"Los Angeles, CA\",\n  \"finish\": \"New York, NY\"\n}"
+                },
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "method": "POST",
+                "url": {
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "api",
+                        "route",
+                        ""
+                    ],
+                    "raw": "{{base_url}}/api/route/"
+                }
+            }
+        },
+        {
+            "name": "Route by coordinates (no geocoding)",
+            "request": {
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"start\": {\"lat\": 32.7767, \"lng\": -96.797},\n  \"finish\": {\"lat\": 39.7392, \"lng\": -104.9903}\n}"
+                },
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "method": "POST",
+                "url": {
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "api",
+                        "route",
+                        ""
+                    ],
+                    "raw": "{{base_url}}/api/route/"
+                }
+            }
+        },
+        {
+            "name": "Route starting with half a tank",
+            "request": {
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"start\": \"Dallas, TX\",\n  \"finish\": \"Denver, CO\",\n  \"initial_fuel_gallons\": 25\n}"
+                },
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "method": "POST",
+                "url": {
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "api",
+                        "route",
+                        ""
+                    ],
+                    "raw": "{{base_url}}/api/route/"
+                }
+            }
+        },
+        {
+            "name": "Error: place outside USA",
+            "request": {
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"start\": \"London, UK\",\n  \"finish\": \"Denver, CO\"\n}"
+                },
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "method": "POST",
+                "url": {
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "api",
+                        "route",
+                        ""
+                    ],
+                    "raw": "{{base_url}}/api/route/"
+                }
+            }
+        }
+    ],
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://127.0.0.1:8000"
+        }
+    ]
+}
